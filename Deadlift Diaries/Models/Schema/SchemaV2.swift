@@ -6,7 +6,8 @@
 //
 
 /* The current data model: the top-level @Model classes.
-   Changes from V1: cascade delete rules on PerformedExercise.sets and ScheduledWorkout.session. */
+   Changes from V1: cascade delete rules on PerformedExercise.sets and ScheduledWorkout.session,
+   and the never-used ScheduledWorkout.notes, WorkoutExercise.notes, TrainingBlock.endDate and PerformedSet.duration removed. */
 
 import SwiftData
 

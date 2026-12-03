@@ -14,7 +14,6 @@ import SwiftUI
 final class ScheduledWorkout {
     var id: UUID = UUID()
     var scheduledDate: Date = Date()
-    var notes: String?
     var createdAt: Date = Date()
 
     // The template to use

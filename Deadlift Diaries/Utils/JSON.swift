@@ -15,7 +15,6 @@ struct TrainingBlockDTO: Codable {
     let id: UUID
     let name: String
     let startDate: Date
-    let endDate: Date?
     let orderIndex: Int
     let notes: String
     // Optional so backups created before programs had colors still import fine.
@@ -42,7 +41,6 @@ struct WorkoutExerciseDTO: Codable {
     let targetWeight: Double?
     let restSeconds: Int?
     let timeBeforeNext: Int?
-    let notes: String?
     let lineageID: UUID
     let exerciseID: UUID?
     let workoutTemplateID: UUID?
@@ -60,7 +58,6 @@ struct WorkoutScheduleDTO: Codable {
 struct ScheduledWorkoutDTO: Codable {
     let id: UUID
     let scheduledDate: Date
-    let notes: String?
     let createdAt: Date
     let workoutTemplateID: UUID?
     let scheduleID: UUID?
@@ -102,7 +99,6 @@ struct PerformedSetDTO: Codable {
     let setNumber: Int
     let weight: Double?
     let reps: Int?
-    let duration: Double?
     let distance: Int?
     let completed: Bool
     let performedExerciseID: UUID?
@@ -139,7 +135,6 @@ func exportToJSON(
                 id: block.id,
                 name: block.name,
                 startDate: block.startDate,
-                endDate: block.endDate,
                 orderIndex: block.orderIndex,
                 notes: block.notes,
                 colorHex: block.colorHex
@@ -167,7 +162,6 @@ func exportToJSON(
                 targetWeight: exercise.targetWeight,
                 restSeconds: exercise.restSeconds,
                 timeBeforeNext: exercise.timeBeforeNext,
-                notes: exercise.notes,
                 lineageID: exercise.lineageID,
                 exerciseID: exercise.exercise?.id,
                 workoutTemplateID: exercise.workoutTemplate?.id,
@@ -187,7 +181,6 @@ func exportToJSON(
             ScheduledWorkoutDTO(
                 id: workout.id,
                 scheduledDate: workout.scheduledDate,
-                notes: workout.notes,
                 createdAt: workout.createdAt,
                 workoutTemplateID: workout.workoutTemplate?.id,
                 scheduleID: workout.schedule?.id
@@ -233,7 +226,6 @@ func exportToJSON(
                 setNumber: set.setNumber,
                 weight: set.weight,
                 reps: set.reps,
-                duration: set.duration,
                 distance: set.distance,
                 completed: set.completed,
                 performedExerciseID: set.performedExercise?.id
@@ -313,7 +305,6 @@ func importExportData(_ exportData: ExportData, into modelContext: ModelContext)
         let block = TrainingBlock(
             name: dto.name,
             startDate: dto.startDate,
-            endDate: dto.endDate,
             orderIndex: dto.orderIndex,
             notes: dto.notes,
             colorHex: dto.colorHex ?? TrainingBlock.defaultColorHex
@@ -356,7 +347,6 @@ func importExportData(_ exportData: ExportData, into modelContext: ModelContext)
 
         let workout = ScheduledWorkout(scheduledDate: dto.scheduledDate, workoutTemplate: workoutTemplate)
         workout.id = dto.id
-        workout.notes = dto.notes
         workout.createdAt = dto.createdAt
         workout.schedule = dto.scheduleID.flatMap { workoutSchedulesByID[$0] }
         scheduledWorkoutsByID[dto.id] = workout
@@ -377,7 +367,6 @@ func importExportData(_ exportData: ExportData, into modelContext: ModelContext)
             targetWeight: dto.targetWeight,
             restSeconds: dto.restSeconds,
             timeBeforeNext: dto.timeBeforeNext,
-            notes: dto.notes,
             supersetID: dto.supersetID,
             supersetPosition: dto.supersetPosition
         )
@@ -431,7 +420,6 @@ func importExportData(_ exportData: ExportData, into modelContext: ModelContext)
             setNumber: dto.setNumber,
             weight: dto.weight,
             reps: dto.reps,
-            duration: dto.duration,
             distance: dto.distance
         )
         set.id = dto.id

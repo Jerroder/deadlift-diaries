@@ -991,7 +991,6 @@ struct CreateWorkoutTemplateView: View {
                 targetWeight: source.targetWeight,
                 restSeconds: source.restSeconds,
                 timeBeforeNext: source.timeBeforeNext,
-                notes: source.notes,
                 supersetID: newSupersetID,
                 supersetPosition: source.supersetPosition
             )

@@ -304,42 +304,43 @@ final class RestTimerManager {
     // MARK: - Sound
     
     private func playSystemSound() {
-        let audioSession = AVAudioSession.sharedInstance()
-        
-        do {
-            try audioSession.setCategory(
-                .ambient,
-                options: .duckOthers
-            )
-            try audioSession.setActive(true)
-        } catch {
-            print(
-                "Failed to set audio session category: \(error)"
-            )
-        }
-        
-        guard selectedSoundID != 0 else {
-            try? audioSession.setActive(false)
-            return
-        }
-        
         let soundID = selectedSoundID
+        let audioQueue = DispatchQueue.global(qos: .userInitiated)
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            AudioServicesPlaySystemSound(UInt32(soundID))
-        }
-        
-        let duration: Double = soundID == 1328 ? 2.0 : 1.0
-        
-        DispatchQueue.main.asyncAfter(
-            deadline: .now() + duration
-        ) {
+        audioQueue.async {
+            let audioSession = AVAudioSession.sharedInstance()
+            
             do {
-                try audioSession.setActive(false)
+                try audioSession.setCategory(
+                    .ambient,
+                    options: .duckOthers
+                )
+                try audioSession.setActive(true)
             } catch {
                 print(
-                    "Failed to deactivate audio session: \(error)"
+                    "Failed to set audio session category: \(error)"
                 )
+            }
+            
+            guard soundID != 0 else {
+                try? audioSession.setActive(false)
+                return
+            }
+            
+            audioQueue.asyncAfter(deadline: .now() + 0.5) {
+                AudioServicesPlaySystemSound(UInt32(soundID))
+            }
+            
+            let duration: Double = soundID == 1328 ? 2.0 : 1.0
+            
+            audioQueue.asyncAfter(deadline: .now() + duration) {
+                do {
+                    try audioSession.setActive(false)
+                } catch {
+                    print(
+                        "Failed to deactivate audio session: \(error)"
+                    )
+                }
             }
         }
     }

@@ -37,8 +37,6 @@ final class WorkoutExercise: Identifiable {
 
     var timeBeforeNext: Int?
 
-    var notes: String?
-
     // The global exercise this refers to
     var exercise: Exercise?
     
@@ -61,7 +59,7 @@ final class WorkoutExercise: Identifiable {
     }
     
     init(exercise: Exercise, order: Int, targetSets: Int, targetReps: Int, targetDistance: Int = 0,
-         targetWeight: Double? = nil, restSeconds: Int? = nil, timeBeforeNext: Int? = nil, notes: String? = nil,
+         targetWeight: Double? = nil, restSeconds: Int? = nil, timeBeforeNext: Int? = nil,
          supersetID: UUID? = nil, supersetPosition: SupersetPosition? = nil) {
         self.exercise = exercise
         self.order = order
@@ -71,7 +69,6 @@ final class WorkoutExercise: Identifiable {
         self.targetWeight = targetWeight
         self.restSeconds = restSeconds
         self.timeBeforeNext = timeBeforeNext
-        self.notes = notes
         self.supersetID = supersetID
         self.supersetPosition = supersetPosition
     }
@@ -85,7 +82,6 @@ final class WorkoutExercise: Identifiable {
         let targetWeight: Double?
         let restSeconds: Int?
         let timeBeforeNext: Int?
-        let notes: String?
         let supersetID: UUID?
         let supersetPosition: SupersetPosition?
     }
@@ -93,8 +89,7 @@ final class WorkoutExercise: Identifiable {
     var snapshot: Snapshot {
         Snapshot(exerciseID: exercise?.id, order: order, targetSets: targetSets, targetReps: targetReps,
                  targetDistance: targetDistance, targetWeight: targetWeight, restSeconds: restSeconds,
-                 timeBeforeNext: timeBeforeNext, notes: notes, supersetID: supersetID,
-                 supersetPosition: supersetPosition)
+                 timeBeforeNext: timeBeforeNext, supersetID: supersetID, supersetPosition: supersetPosition)
     }
     
     private func makeDetachedCopy() -> WorkoutExercise? {
@@ -111,7 +106,6 @@ final class WorkoutExercise: Identifiable {
             targetWeight: targetWeight,
             restSeconds: restSeconds,
             timeBeforeNext: timeBeforeNext,
-            notes: notes,
             supersetID: supersetID,
             supersetPosition: supersetPosition
         )
@@ -137,7 +131,6 @@ final class WorkoutExercise: Identifiable {
         targetWeight = source.targetWeight
         restSeconds = source.restSeconds
         timeBeforeNext = source.timeBeforeNext
-        notes = source.notes
         supersetID = source.supersetID
         supersetPosition = source.supersetPosition
     }

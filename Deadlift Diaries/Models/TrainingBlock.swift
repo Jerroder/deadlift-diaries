@@ -21,8 +21,6 @@ final class TrainingBlock {
 
     var name: String = ""
     var startDate: Date = Date()
-    var endDate: Date?
-
     var orderIndex: Int = 0
 
     var notes: String = ""
@@ -39,7 +37,6 @@ final class TrainingBlock {
     init(
         name: String,
         startDate: Date,
-        endDate: Date? = nil,
         orderIndex: Int = 0,
         notes: String = "",
         colorHex: String = TrainingBlock.defaultColorHex
@@ -47,7 +44,6 @@ final class TrainingBlock {
         self.id = UUID()
         self.name = name
         self.startDate = startDate
-        self.endDate = endDate
         self.orderIndex = orderIndex
         self.notes = notes
         self.colorHex = colorHex

@@ -14,7 +14,6 @@ private struct ExerciseHistoryEntry {
     let weight: Double?
     let reps: Int?
     let sets: Int
-    let duration: Double?
     let distance: Int?
 }
 
@@ -51,7 +50,6 @@ struct ExerciseHistoryView: View {
                     weight: sets.compactMap(\.weight).max(),
                     reps: sets.compactMap(\.reps).max(),
                     sets: sets.count,
-                    duration: sets.compactMap(\.duration).max(),
                     distance: distances.isEmpty ? nil : distances.reduce(0, +)
                 )
             }
@@ -71,7 +69,7 @@ struct ExerciseHistoryView: View {
     }
 
     private var hasDurationData: Bool {
-        exercise.isTimeBased && historyEntries.contains { $0.duration != nil }
+        exercise.isTimeBased && historyEntries.contains { $0.reps != nil }
     }
 
     private var hasDistanceData: Bool {
@@ -134,8 +132,9 @@ struct ExerciseHistoryView: View {
                         ProgressChartCard(
                             title: "duration".localized(comment: "Duration"),
                             data: historyEntries.compactMap { entry in
-                                guard let duration = entry.duration else { return nil }
-                                return ChartDataPoint(date: entry.date, value: duration)
+                                // For time-based exercises, a set's reps hold its duration in seconds.
+                                guard let duration = entry.reps else { return nil }
+                                return ChartDataPoint(date: entry.date, value: Double(duration))
                             },
                             unit: "s",
                             color: .purple,
