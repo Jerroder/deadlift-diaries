@@ -126,7 +126,7 @@ struct ProgressBarView: View {
         }
         
         if isCurrentExerciseResting {
-            return Int(workoutTimer.remaining.components.seconds)
+            return Int((Double(workoutTimer.remaining.components.seconds) + Double(workoutTimer.remaining.components.attoseconds) / 1_000_000_000_000_000_000).rounded())
         }
         
         return restDuration
@@ -135,7 +135,7 @@ struct ProgressBarView: View {
     // The value shown under the progress bar: whichever timer is relevant right now.
     private var displaySeconds: Int {
         if isCurrentExerciseTiming {
-            return Int(workoutTimer.remaining.components.seconds)
+            return Int((Double(workoutTimer.remaining.components.seconds) + Double(workoutTimer.remaining.components.attoseconds) / 1_000_000_000_000_000_000).rounded())
         }
         
         if completedRestIndex >= sets.count {
@@ -535,8 +535,8 @@ struct ProgressBarView: View {
         workoutTimer.start(
             phase: .beforeNextExercise,
             exerciseID: exercise.id,
-            setIndex: 0,
-            totalSets: 1,
+            setIndex: max(sets.count - 1, 0),
+            totalSets: max(sets.count, 1),
             duration: .seconds(timeBeforeNext),
             selectedSoundID: selectedSoundID,
             sendNotification: sendNotification
