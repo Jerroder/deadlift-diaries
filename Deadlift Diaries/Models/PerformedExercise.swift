@@ -26,7 +26,7 @@ final class PerformedExercise {
     var supersetID: UUID?
     var supersetPosition: SupersetPosition?
     
-    @Relationship(inverse: \PerformedSet.performedExercise)
+    @Relationship(deleteRule: .cascade, inverse: \PerformedSet.performedExercise)
     var sets: [PerformedSet]? = []
     
     // Total time spent on this exercise
@@ -114,19 +114,24 @@ final class PerformedExercise {
         
         var currentSets = (sets ?? []).sorted { $0.setNumber < $1.setNumber }
         
-        for set in currentSets {
+        // Completed sets are history: never modify or delete them.
+        for set in currentSets where !set.completed {
             set.weight = workoutExercise.targetWeight
             set.reps = isDistanceBased ? nil : workoutExercise.targetReps
             set.distance = isDistanceBased ? workoutExercise.targetDistance : nil
         }
         
         if currentSets.count > workoutExercise.targetSets {
-            for set in currentSets.suffix(currentSets.count - workoutExercise.targetSets) {
+            let excess = currentSets.count - workoutExercise.targetSets
+            let removable = currentSets.reversed().filter { !$0.completed }.prefix(excess)
+            
+            for set in removable {
                 sets?.removeAll { $0.id == set.id }
                 modelContext.delete(set)
             }
             
-            currentSets = Array(currentSets.prefix(workoutExercise.targetSets))
+            let removedIDs = Set(removable.map(\.id))
+            currentSets.removeAll { removedIDs.contains($0.id) }
         } else if currentSets.count < workoutExercise.targetSets {
             for _ in 0..<(workoutExercise.targetSets - currentSets.count) {
                 let newSet = PerformedSet(

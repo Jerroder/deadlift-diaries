@@ -17,9 +17,8 @@ struct Deadlift_DiariesApp: App {
     init() {
         let isICouldEnabled = UserDefaults.standard.bool(forKey: "isICouldEnabled")
         do {
-            container = try ModelContainer(for: Exercise.self, PerformedExercise.self, PerformedSet.self,
-                                           ScheduledWorkout.self, TrainingBlock.self, WorkoutExercise.self,
-                                           WorkoutSchedule.self, WorkoutSession.self, WorkoutTemplate.self,
+            container = try ModelContainer(for: Schema(versionedSchema: SchemaV2.self),
+                                           migrationPlan: DeadliftDiariesMigrationPlan.self,
                                            configurations: ModelConfiguration(cloudKitDatabase: isICouldEnabled ?
                                                                                                 .automatic : .none)
             )

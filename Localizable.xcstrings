@@ -1013,6 +1013,36 @@
         }
       }
     },
+    "delete_series_logged_message" : {
+      "comment" : "This workout has logged sets that will be deleted with it. Other completed workouts are kept.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Training enthält erfasste Sätze, die mit gelöscht werden. Andere abgeschlossene Trainings bleiben erhalten."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This workout has logged sets that will be deleted with it. Other completed workouts are kept."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este entrenamiento tiene series registradas que se eliminarán con él. Los demás entrenamientos completados se conservan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette séance contient des séries enregistrées qui seront supprimées avec elle. Les autres séances terminées sont conservées."
+          }
+        }
+      }
+    },
     "delete_series_title" : {
       "comment" : "Delete Scheduled Workouts",
       "extractionState" : "manual",

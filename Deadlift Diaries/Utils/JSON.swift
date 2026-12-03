@@ -385,6 +385,11 @@ func importExportData(_ exportData: ExportData, into modelContext: ModelContext)
         workoutExercise.lineageID = dto.lineageID
         workoutExercise.workoutTemplate = dto.workoutTemplateID.flatMap { workoutTemplatesByID[$0] }
         workoutExercise.scheduledWorkout = dto.scheduledWorkoutID.flatMap { scheduledWorkoutsByID[$0] }
+        
+        guard workoutExercise.hasExactlyOneParent else {
+            continue
+        }
+        
         workoutExercisesByID[dto.id] = workoutExercise
         modelContext.insert(workoutExercise)
     }

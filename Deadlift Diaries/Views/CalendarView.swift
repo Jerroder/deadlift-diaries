@@ -935,6 +935,7 @@ struct CreateWorkoutTemplateView: View {
     }
     
     private let originalExerciseIDs: Set<UUID>
+    private let originalSnapshots: [UUID: WorkoutExercise.Snapshot]
     
     init(existingTemplate: WorkoutTemplate? = nil, duplicateFrom: WorkoutTemplate? = nil, onCreate: @escaping (WorkoutTemplate) -> Void) {
         self.existingTemplate = existingTemplate
@@ -954,6 +955,7 @@ struct CreateWorkoutTemplateView: View {
         }
         
         originalExerciseIDs = Set(existingTemplate?.exercises?.map(\.id) ?? [])
+        originalSnapshots = Dictionary(uniqueKeysWithValues: (existingTemplate?.exercises ?? []).map { ($0.id, $0.snapshot) })
     }
     
     private static func duplicatedExercises(from template: WorkoutTemplate) -> [WorkoutExercise] {
@@ -1401,7 +1403,9 @@ struct CreateWorkoutTemplateView: View {
         workoutTemplate.trainingBlock = selectedTrainingBlock
         workoutTemplate.updatedAt = Date()
         
+        // The template is the future plan: removed rows also leave every upcoming workout.
         for exercise in exercisesToDelete {
+            exercise.propagateFromTemplate(deleted: true, modelContext: modelContext)
             modelContext.delete(exercise)
         }
         
@@ -1415,6 +1419,14 @@ struct CreateWorkoutTemplateView: View {
         
         if existingTemplate == nil {
             modelContext.insert(workoutTemplate)
+        } else {
+            for workoutExercise in workoutExercises {
+                let isNew = !originalExerciseIDs.contains(workoutExercise.id)
+                
+                if isNew || originalSnapshots[workoutExercise.id] != workoutExercise.snapshot {
+                    workoutExercise.propagateFromTemplate(deleted: false, modelContext: modelContext)
+                }
+            }
         }
         
         do {
@@ -2660,17 +2672,23 @@ struct CalendarView: View {
                                             queueDeletion([scheduledWorkout])
                                         }
                                         
-                                        Button("delete_this_and_following".localized(comment: "Delete This and Following"), role: .destructive) {
-                                            queueDeletion(followingWorkouts(of: scheduledWorkout))
-                                        }
-                                        
-                                        Button("delete_entire_series".localized(comment: "Delete Entire Series"), role: .destructive) {
-                                            queueDeletion(seriesWorkouts(of: scheduledWorkout))
+                                        if scheduledWorkout.schedule != nil {
+                                            Button("delete_this_and_following".localized(comment: "Delete This and Following"), role: .destructive) {
+                                                queueDeletion(followingWorkouts(of: scheduledWorkout))
+                                            }
+                                            
+                                            Button("delete_entire_series".localized(comment: "Delete Entire Series"), role: .destructive) {
+                                                queueDeletion(seriesWorkouts(of: scheduledWorkout))
+                                            }
                                         }
                                         
                                         Button("cancel".localized(comment: "Cancel"), role: .cancel) {}
                                     } message: {
-                                        Text("delete_series_message".localized(comment: "Completed workouts are always kept."))
+                                        if hasLoggedSets(scheduledWorkout) {
+                                            Text("delete_series_logged_message".localized(comment: "This workout has logged sets that will be deleted with it. Other completed workouts are kept."))
+                                        } else {
+                                            Text("delete_series_message".localized(comment: "Completed workouts are always kept."))
+                                        }
                                     }
                             }
                         }
@@ -2680,7 +2698,7 @@ struct CalendarView: View {
                             .fill(Color(uiColor: .secondarySystemBackground))
                             .padding(.horizontal, 14))
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                            Button(role: scheduledWorkout.schedule == nil ? .destructive : nil) {
+                            Button(role: scheduledWorkout.schedule == nil && !hasLoggedSets(scheduledWorkout) ? .destructive : nil) {
                                 requestDeletion(of: scheduledWorkout)
                             } label: {
                                 Label("delete".localized(comment: "Delete"), systemImage: "trash")
@@ -2702,8 +2720,12 @@ struct CalendarView: View {
         .frame(maxHeight: .infinity)
     }
     
+    private func hasLoggedSets(_ workout: ScheduledWorkout) -> Bool {
+        (workout.session?.exercises ?? []).contains { ($0.sets ?? []).contains(where: \.completed) }
+    }
+    
     private func requestDeletion(of workout: ScheduledWorkout) {
-        if workout.schedule == nil {
+        if workout.schedule == nil && !hasLoggedSets(workout) {
             queueDeletion([workout])
         } else {
             // Wait for the swipe row to close, otherwise the dialog is dismissed as the row reloads.

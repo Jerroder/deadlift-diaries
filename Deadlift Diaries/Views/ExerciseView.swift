@@ -479,10 +479,13 @@ struct WorkoutSessionView: View {
     }
     
     private func addExerciseToSession(_ workoutExercise: WorkoutExercise) {
-        if let scheduledWorkout = session.scheduledWorkout {
-            workoutExercise.scheduledWorkout = scheduledWorkout
-            scheduledWorkout.exercises?.append(workoutExercise)
+        // A row without a parent would be invisible and undeletable.
+        guard let scheduledWorkout = session.scheduledWorkout else {
+            return
         }
+        
+        workoutExercise.scheduledWorkout = scheduledWorkout
+        scheduledWorkout.exercises?.append(workoutExercise)
         
         modelContext.insert(workoutExercise)
         
@@ -499,6 +502,10 @@ struct WorkoutSessionView: View {
     }
     
     private func addSupersetExercise(_ workoutExercise: WorkoutExercise, to baseExercise: WorkoutExercise) {
+        guard let scheduledWorkout = session.scheduledWorkout else {
+            return
+        }
+        
         let supersetID = baseExercise.supersetID ?? UUID()
         
         baseExercise.supersetID = supersetID
@@ -508,10 +515,8 @@ struct WorkoutSessionView: View {
         workoutExercise.supersetPosition = .second
         workoutExercise.order = baseExercise.order
         
-        if let scheduledWorkout = session.scheduledWorkout {
-            workoutExercise.scheduledWorkout = scheduledWorkout
-            scheduledWorkout.exercises?.append(workoutExercise)
-        }
+        workoutExercise.scheduledWorkout = scheduledWorkout
+        scheduledWorkout.exercises?.append(workoutExercise)
         
         modelContext.insert(workoutExercise)
         

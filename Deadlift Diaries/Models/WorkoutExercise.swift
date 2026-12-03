@@ -54,7 +54,12 @@ final class WorkoutExercise: Identifiable {
     var isInSuperset: Bool {
         supersetID != nil
     }
-
+    
+    // A row belongs either to a template or to a scheduled workout, never both, never neither.
+    var hasExactlyOneParent: Bool {
+        (workoutTemplate == nil) != (scheduledWorkout == nil)
+    }
+    
     init(exercise: Exercise, order: Int, targetSets: Int, targetReps: Int, targetDistance: Int = 0,
          targetWeight: Double? = nil, restSeconds: Int? = nil, timeBeforeNext: Int? = nil, notes: String? = nil,
          supersetID: UUID? = nil, supersetPosition: SupersetPosition? = nil) {
@@ -71,7 +76,28 @@ final class WorkoutExercise: Identifiable {
         self.supersetPosition = supersetPosition
     }
     
-    func makeCopy(for scheduledWorkout: ScheduledWorkout) -> WorkoutExercise? {
+    struct Snapshot: Equatable {
+        let exerciseID: UUID?
+        let order: Int
+        let targetSets: Int
+        let targetReps: Int
+        let targetDistance: Int
+        let targetWeight: Double?
+        let restSeconds: Int?
+        let timeBeforeNext: Int?
+        let notes: String?
+        let supersetID: UUID?
+        let supersetPosition: SupersetPosition?
+    }
+    
+    var snapshot: Snapshot {
+        Snapshot(exerciseID: exercise?.id, order: order, targetSets: targetSets, targetReps: targetReps,
+                 targetDistance: targetDistance, targetWeight: targetWeight, restSeconds: restSeconds,
+                 timeBeforeNext: timeBeforeNext, notes: notes, supersetID: supersetID,
+                 supersetPosition: supersetPosition)
+    }
+    
+    private func makeDetachedCopy() -> WorkoutExercise? {
         guard let exercise else {
             return nil
         }
@@ -90,28 +116,105 @@ final class WorkoutExercise: Identifiable {
             supersetPosition: supersetPosition
         )
         
-        copy.scheduledWorkout = scheduledWorkout
         copy.lineageID = lineageID
         
         return copy
     }
     
+    func makeCopy(for scheduledWorkout: ScheduledWorkout) -> WorkoutExercise? {
+        let copy = makeDetachedCopy()
+        copy?.scheduledWorkout = scheduledWorkout
+        
+        return copy
+    }
+    
+    private func copyValues(from source: WorkoutExercise) {
+        exercise = source.exercise
+        order = source.order
+        targetSets = source.targetSets
+        targetReps = source.targetReps
+        targetDistance = source.targetDistance
+        targetWeight = source.targetWeight
+        restSeconds = source.restSeconds
+        timeBeforeNext = source.timeBeforeNext
+        notes = source.notes
+        supersetID = source.supersetID
+        supersetPosition = source.supersetPosition
+    }
+    
+    // The "future plan" is only ever pushed to workouts that are today or later and not finished.
+    private static func isEditableFuture(_ workout: ScheduledWorkout) -> Bool {
+        workout.scheduledDate >= Calendar.current.startOfDay(for: Date()) && !workout.isCompleted
+    }
+    
+    /// Edit made on a workout's exercise: applies to the following workouts and to the template.
     func propagateToFollowingWorkouts(deleted: Bool, modelContext: ModelContext) {
         guard let scheduledWorkout,
               let workoutTemplate = scheduledWorkout.workoutTemplate else {
             return
         }
         
-        let followingWorkouts = (workoutTemplate.scheduledWorkouts ?? []).filter {
-            $0.id != scheduledWorkout.id && $0.scheduledDate > scheduledWorkout.scheduledDate
+        let following = (workoutTemplate.scheduledWorkouts ?? []).filter {
+            $0.id != scheduledWorkout.id &&
+            $0.scheduledDate > scheduledWorkout.scheduledDate &&
+            Self.isEditableFuture($0)
         }
         
+        apply(toWorkouts: following, deleted: deleted, modelContext: modelContext)
+        
+        if scheduledWorkout.scheduledDate >= Calendar.current.startOfDay(for: Date()) {
+            syncTemplateRow(in: workoutTemplate, deleted: deleted, modelContext: modelContext)
+        }
+    }
+    
+    /// Edit made on a template's exercise: applies to every upcoming workout of that template.
+    func propagateFromTemplate(deleted: Bool, modelContext: ModelContext) {
+        guard let workoutTemplate else {
+            return
+        }
+        
+        let upcoming = (workoutTemplate.scheduledWorkouts ?? []).filter(Self.isEditableFuture)
+        
+        apply(toWorkouts: upcoming, deleted: deleted, modelContext: modelContext)
+    }
+    
+    private func syncTemplateRow(in template: WorkoutTemplate, deleted: Bool, modelContext: ModelContext) {
+        let rows = template.exercises ?? []
+        let match = rows.first { $0.lineageID == lineageID }
+        
+        if deleted {
+            guard let match else {
+                return
+            }
+            
+            unlinkOldSibling(of: match, among: rows, modelContext: modelContext)
+            template.exercises?.removeAll { $0.id == match.id }
+            modelContext.delete(match)
+            return
+        }
+        
+        if let match {
+            let oldSupersetID = match.supersetID
+            
+            match.copyValues(from: self)
+            
+            if let oldSupersetID, oldSupersetID != supersetID {
+                unlinkOldSibling(withSupersetID: oldSupersetID, excluding: match, among: rows, modelContext: modelContext)
+            }
+        } else if let clone = makeDetachedCopy() {
+            clone.workoutTemplate = template
+            modelContext.insert(clone)
+            template.exercises?.append(clone)
+        }
+    }
+    
+    private func apply(toWorkouts followingWorkouts: [ScheduledWorkout], deleted: Bool, modelContext: ModelContext) {
         for following in followingWorkouts {
             let matchingCopy = (following.exercises ?? []).first { $0.lineageID == lineageID }
             
             if deleted {
                 if let matchingCopy {
-                    unlinkOldSibling(of: matchingCopy, in: following, modelContext: modelContext)
+                    unlinkOldSibling(of: matchingCopy, among: following.exercises ?? [], modelContext: modelContext)
                     
                     if let session = following.session {
                         matchingCopy.removeFromSessionIfNeeded(session, modelContext: modelContext)
@@ -127,24 +230,13 @@ final class WorkoutExercise: Identifiable {
             if let matchingCopy {
                 let oldSupersetID = matchingCopy.supersetID
                 
-                matchingCopy.exercise = exercise
-                matchingCopy.order = order
-                matchingCopy.targetSets = targetSets
-                matchingCopy.targetReps = targetReps
-                matchingCopy.targetDistance = targetDistance
-                matchingCopy.targetWeight = targetWeight
-                matchingCopy.restSeconds = restSeconds
-                matchingCopy.timeBeforeNext = timeBeforeNext
-                matchingCopy.supersetID = supersetID
-                matchingCopy.supersetPosition = supersetPosition
+                matchingCopy.copyValues(from: self)
                 
                 if oldSupersetID != supersetID, let oldSupersetID {
                     unlinkOldSibling(withSupersetID: oldSupersetID, excluding: matchingCopy,
-                                      in: following, modelContext: modelContext)
+                                      among: following.exercises ?? [], modelContext: modelContext)
                 }
                 
-                // If the following workout's session was already started before this edit,
-                // make sure its performed exercises reflect the change too.
                 if let session = following.session {
                     matchingCopy.addToSessionIfNeeded(session, modelContext: modelContext)
                     matchingCopy.syncSessionIfNeeded(session, modelContext: modelContext)
@@ -161,8 +253,8 @@ final class WorkoutExercise: Identifiable {
     }
     
     private func unlinkOldSibling(withSupersetID oldSupersetID: UUID, excluding exercise: WorkoutExercise,
-                                   in following: ScheduledWorkout, modelContext: ModelContext) {
-        guard let oldSibling = (following.exercises ?? []).first(where: {
+                                   among exercises: [WorkoutExercise], modelContext: ModelContext) {
+        guard let oldSibling = exercises.first(where: {
             $0.supersetID == oldSupersetID && $0.id != exercise.id
         }) else {
             return
@@ -171,19 +263,19 @@ final class WorkoutExercise: Identifiable {
         oldSibling.supersetID = nil
         oldSibling.supersetPosition = nil
         
-        let maxOrder = (following.exercises ?? []).map(\.order).max() ?? oldSibling.order
+        let maxOrder = exercises.map(\.order).max() ?? oldSibling.order
         oldSibling.order = maxOrder + 1
         
         oldSibling.syncOwnPerformedExercise(modelContext: modelContext)
     }
     
-    private func unlinkOldSibling(of exercise: WorkoutExercise, in following: ScheduledWorkout,
+    private func unlinkOldSibling(of exercise: WorkoutExercise, among exercises: [WorkoutExercise],
                                    modelContext: ModelContext) {
         guard let oldSupersetID = exercise.supersetID else {
             return
         }
         
-        unlinkOldSibling(withSupersetID: oldSupersetID, excluding: exercise, in: following, modelContext: modelContext)
+        unlinkOldSibling(withSupersetID: oldSupersetID, excluding: exercise, among: exercises, modelContext: modelContext)
     }
     
     func removeFromSuperset(modelContext: ModelContext) {
@@ -231,6 +323,12 @@ final class WorkoutExercise: Identifiable {
     
     private func removeFromSessionIfNeeded(_ session: WorkoutSession, modelContext: ModelContext) {
         guard let performed = performedExercise(in: session) else {
+            return
+        }
+        
+        // Never delete logged data: keep it as history, detached from the plan.
+        if (performed.sets ?? []).contains(where: \.completed) {
+            performed.sourceExercise = nil
             return
         }
         

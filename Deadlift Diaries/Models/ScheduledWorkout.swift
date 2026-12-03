@@ -27,6 +27,7 @@ final class ScheduledWorkout {
     var exercises: [WorkoutExercise]? = []
 
     // If this scheduled workout has been started/completed
+    @Relationship(deleteRule: .cascade, inverse: \WorkoutSession.scheduledWorkout)
     var session: WorkoutSession?
     
     var isCompleted: Bool {
