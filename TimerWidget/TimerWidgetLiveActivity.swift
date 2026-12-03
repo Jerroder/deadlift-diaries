@@ -37,7 +37,7 @@ struct TimerWidgetLiveActivity: Widget {
                     
                     VStack(alignment: .trailing, spacing: 4) {
                         if let endTime = context.state.endTime, context.state.isRunning {
-                            Text(timerInterval: Date.now...endTime, countsDown: true)
+                            Text(timerInterval: countdownRange(endTime), countsDown: true)
                                 .font(.system(size: 40, weight: .bold, design: .rounded))
                                 .monospacedDigit()
                                 .foregroundColor(context.state.isResting ? orange : accentColor)
@@ -59,7 +59,7 @@ struct TimerWidgetLiveActivity: Widget {
                 if let endTime = context.state.endTime {
                     if context.state.isRunning {
                         ProgressView(
-                            timerInterval: (Date.now - (context.state.totalDuration - context.state.timeRemaining))...endTime,
+                            timerInterval: progressRange(context.state, endTime: endTime),
                             countsDown: false,
                             label: { EmptyView() },
                             currentValueLabel: { EmptyView() }
@@ -97,7 +97,7 @@ struct TimerWidgetLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     if let endTime = context.state.endTime, context.state.isRunning {
-                        Text(timerInterval: Date.now...endTime, countsDown: true)
+                        Text(timerInterval: countdownRange(endTime), countsDown: true)
                             .font(.title)
                             .fontWeight(.bold)
                             .monospacedDigit()
@@ -118,7 +118,7 @@ struct TimerWidgetLiveActivity: Widget {
                     if let endTime = context.state.endTime {
                         if context.state.isRunning {
                             ProgressView(
-                                timerInterval: (Date.now - (context.state.totalDuration - context.state.timeRemaining))...endTime,
+                                timerInterval: progressRange(context.state, endTime: endTime),
                                 countsDown: false,
                                 label: { EmptyView() },
                                 currentValueLabel: { EmptyView() }
@@ -138,7 +138,7 @@ struct TimerWidgetLiveActivity: Widget {
                 if let endTime = context.state.endTime {
                     if context.state.isRunning {
                         ProgressView(
-                            timerInterval: (Date.now - (context.state.totalDuration - context.state.timeRemaining))...endTime,
+                            timerInterval: progressRange(context.state, endTime: endTime),
                             countsDown: true,
                             label: { EmptyView() },
                             currentValueLabel: { EmptyView() }
@@ -156,7 +156,7 @@ struct TimerWidgetLiveActivity: Widget {
                 }
             } compactTrailing: {
                 if let endTime = context.state.endTime, context.state.isRunning {
-                    Text(timerInterval: Date.now...endTime, countsDown: true)
+                    Text(timerInterval: countdownRange(endTime), countsDown: true)
                         .monospacedDigit()
                         .font(.caption2)
                         .fontWeight(.semibold)
@@ -174,7 +174,7 @@ struct TimerWidgetLiveActivity: Widget {
                 if let endTime = context.state.endTime {
                     if context.state.isRunning {
                         ProgressView(
-                            timerInterval: (Date.now - (context.state.totalDuration - context.state.timeRemaining))...endTime,
+                            timerInterval: progressRange(context.state, endTime: endTime),
                             countsDown: true,
                             label: { EmptyView() },
                             currentValueLabel: { EmptyView() }
@@ -193,6 +193,16 @@ struct TimerWidgetLiveActivity: Widget {
             }
             .keylineTint(context.state.isResting ? orange : accentColor)
         }
+    }
+    
+    private func countdownRange(_ endTime: Date) -> ClosedRange<Date> {
+        let now = Date.now
+        return now...max(now, endTime)
+    }
+    
+    private func progressRange(_ state: TimerWidgetAttributes.ContentState, endTime: Date) -> ClosedRange<Date> {
+        let start = min(Date.now - (state.totalDuration - state.timeRemaining), endTime)
+        return start...endTime
     }
     
     private func formatTime(_ timeInterval: TimeInterval) -> String {
