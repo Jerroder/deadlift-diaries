@@ -19,6 +19,7 @@ struct OverviewView: View {
     
     @State private var showCreateTrainingBlockSheet: Bool = false
     @State private var trainingBlockToEdit: TrainingBlock?
+    @State private var trainingBlockToApply: TrainingBlock?
     @State private var historyTarget: HistoryTarget?
     
     private struct HistoryTarget: Identifiable {
@@ -85,6 +86,9 @@ struct OverviewView: View {
         .sheet(item: $trainingBlockToEdit) { block in
             CreateTrainingBlockView(existingBlock: block) { _ in }
         }
+        .sheet(item: $trainingBlockToApply) { block in
+            ApplyProgramView(trainingBlock: block)
+        }
         .sheet(item: $historyTarget) { target in
             NavigationStack {
                 ExerciseHistoryView(exercise: target.exercise, trainingBlock: target.trainingBlock)
@@ -107,6 +111,14 @@ struct OverviewView: View {
             Text(block.name)
             
             Spacer()
+            
+            Button {
+                trainingBlockToApply = block
+            } label: {
+                Image(systemName: "calendar.badge.plus")
+            }
+            .buttonStyle(.borderless)
+            .disabled((block.workoutTemplates ?? []).isEmpty)
             
             Button {
                 trainingBlockToEdit = block

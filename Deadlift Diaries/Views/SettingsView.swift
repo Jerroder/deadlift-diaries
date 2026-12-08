@@ -32,6 +32,7 @@ struct SettingsSheet: View {
     @AppStorage("autoStartSetAfterRest") private var autoStartSetAfterRest: Bool = false
     @AppStorage("autoStartRestAfterSet") private var autoStartRestAfterSet: Bool = false
     @AppStorage("autoResetTimer") private var autoResetTimer: Bool = false
+    @AppStorage("firstWeekday") private var firstWeekday: Int = 2
     
     private var hasDataToExport: Bool {
         !trainingBlocks.isEmpty
@@ -66,6 +67,15 @@ struct SettingsSheet: View {
                 Section {
                     Toggle("enable_icloud_backup".localized(comment: "Enable iCloud backup"), isOn: $isICouldEnabled)
                         .padding([.leading, .trailing])
+                }
+                
+                Section {
+                    Picker("first_day_of_week".localized(comment: "Program starts on"), selection: $firstWeekday) {
+                        ForEach(1...7, id: \.self) { weekday in
+                            Text(Calendar.current.weekdaySymbols[weekday - 1]).tag(weekday)
+                        }
+                    }
+                    .padding([.leading, .trailing])
                 }
                 
                 Section {

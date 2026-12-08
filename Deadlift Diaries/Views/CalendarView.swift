@@ -1456,6 +1456,17 @@ struct AddWorkoutView: View {
     @State private var templateToEdit: WorkoutTemplate?
     @State private var templateToDuplicate: WorkoutTemplate?
     
+    private enum AddMode: Hashable {
+        case workout
+        case program
+    }
+    
+    @State private var addMode: AddMode = .workout
+    @State private var selectedBlock: TrainingBlock?
+    
+    @Query(sort: \TrainingBlock.orderIndex)
+    private var trainingBlocks: [TrainingBlock]
+    
     // MARK: - Schedule
     
     @State private var startDate: Date
@@ -1586,9 +1597,68 @@ struct AddWorkoutView: View {
             .joined(separator: ", ")
     }
     
+    private var filteredBlocks: [TrainingBlock] {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let blocks = trainingBlocks.filter { !($0.workoutTemplates ?? []).isEmpty }
+        
+        guard !query.isEmpty else {
+            return blocks
+        }
+        
+        return blocks.filter { $0.name.localizedCaseInsensitiveContains(query) }
+    }
+    
+    private var programSection: some View {
+        Section("program".localized(comment: "Program")) {
+            TextField("search_templates".localized(comment: "Search templates"), text: $searchText)
+                .focused($focusedField, equals: .searchField)
+            
+            if filteredBlocks.isEmpty {
+                ContentUnavailableView("no_programs".localized(comment: "No Programs"), systemImage: "square.stack.3d.up")
+            } else {
+                ForEach(filteredBlocks) { block in
+                    Button {
+                        selectedBlock = block
+                        searchText = ""
+                    } label: {
+                        HStack(spacing: 10) {
+                            Circle()
+                                .fill(block.color)
+                                .frame(width: 10, height: 10)
+                            
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(block.name)
+                                    .font(.headline)
+                                    .foregroundStyle(.primary)
+                                
+                                Text((block.workoutTemplates ?? []).sorted { $0.createdAt < $1.createdAt }.map(\.name).joined(separator: ", "))
+                                    .font(.caption)
+                                    .foregroundStyle(.primary.opacity(0.7))
+                                    .lineLimit(2)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Picker("", selection: $addMode) {
+                        Text("workout".localized(comment: "Workout")).tag(AddMode.workout)
+                        Text("program".localized(comment: "Program")).tag(AddMode.program)
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
+                
+                if addMode == .program {
+                    programSection
+                } else {
                 // MARK: - Workout Template
                 
                 Section("workout_template".localized(comment: "Workout Template")) {
@@ -1655,12 +1725,18 @@ struct AddWorkoutView: View {
                         
                         NavigationLink {
                             CreateWorkoutTemplateView { template in
-                                selectedTemplate = template
+                                // Wait for the create view to finish popping; pushing the
+                                // schedule form during the pop breaks the navigation stack.
+                                Task { @MainActor in
+                                    try? await Task.sleep(for: .milliseconds(600))
+                                    selectedTemplate = template
+                                }
                             }
                         } label: {
                             Label("create_new_template".localized(comment: "Create New Template"), systemImage: "plus")
                         }
                     }
+                }
                 }
             }
             .withTextFieldToolbarDoneWithChevrons(
@@ -1678,6 +1754,9 @@ struct AddWorkoutView: View {
             }
             .navigationDestination(item: $selectedTemplate) { template in
                 scheduleForm(for: template)
+            }
+            .navigationDestination(item: $selectedBlock) { block in
+                ApplyProgramForm(trainingBlock: block, startDate: startDate, onSaved: { dismiss() })
             }
         }
         .onChange(of: selectedTemplate) { _, newValue in
@@ -1815,41 +1894,17 @@ struct AddWorkoutView: View {
             return
         }
         
-        let calendar = Calendar.current
         let groupID = UUID()
         
         for weekday in selectedWeekdays {
-            let weekdayStartDate = occurrenceStartDate(for: weekday)
-            
-            guard let endDate = calendar.date(byAdding: .day, value: (numberOfWeeks - 1) * 7, to: weekdayStartDate) else {
-                continue
-            }
-            
-            let schedule = WorkoutSchedule(startDate: weekdayStartDate, endDate: endDate,
-                                           weekday: weekday, workoutTemplate: workoutTemplate)
-            schedule.groupID = groupID
-            
-            modelContext.insert(schedule)
-            
-            var scheduledDate = weekdayStartDate
-            
-            for _ in 0..<numberOfWeeks {
-                let scheduledWorkout = ScheduledWorkout(scheduledDate: scheduledDate, workoutTemplate: workoutTemplate)
-                scheduledWorkout.schedule = schedule
-                
-                modelContext.insert(scheduledWorkout)
-                
-                for templateExercise in workoutTemplate.exercises ?? [] {
-                    guard let copy = templateExercise.makeCopy(for: scheduledWorkout) else {
-                        continue
-                    }
-                    
-                    modelContext.insert(copy)
-                    scheduledWorkout.exercises?.append(copy)
-                }
-                
-                scheduledDate = calendar.date(byAdding: .day, value: 7, to: scheduledDate)!
-            }
+            WorkoutScheduling.insertSchedule(
+                template: workoutTemplate,
+                weekday: weekday,
+                firstDate: occurrenceStartDate(for: weekday),
+                numberOfWeeks: numberOfWeeks,
+                groupID: groupID,
+                in: modelContext
+            )
         }
         
         do {
@@ -2672,12 +2727,28 @@ struct CalendarView: View {
                                         }
                                         
                                         if scheduledWorkout.schedule != nil {
-                                            Button("delete_this_and_following".localized(comment: "Delete This and Following"), role: .destructive) {
-                                                queueDeletion(followingWorkouts(of: scheduledWorkout))
-                                            }
-                                            
-                                            Button("delete_entire_series".localized(comment: "Delete Entire Series"), role: .destructive) {
-                                                queueDeletion(seriesWorkouts(of: scheduledWorkout))
+                                            if spansMultipleDays(scheduledWorkout) {
+                                                let day = scheduledWorkout.scheduledDate.formatted(.dateTime.weekday(.wide))
+                                                
+                                                Button("delete_this_and_following_day".localized(with: day, comment: "Delete This and Following (weekday)"), role: .destructive) {
+                                                    queueDeletion(followingWorkouts(of: scheduledWorkout))
+                                                }
+                                                
+                                                Button("delete_all_day".localized(with: day, comment: "Delete All (weekday)"), role: .destructive) {
+                                                    queueDeletion(weekdaySeriesWorkouts(of: scheduledWorkout))
+                                                }
+                                                
+                                                Button("delete_entire_program_schedule".localized(comment: "Delete Entire Program Schedule (all days)"), role: .destructive) {
+                                                    queueDeletion(seriesWorkouts(of: scheduledWorkout))
+                                                }
+                                            } else {
+                                                Button("delete_this_and_following".localized(comment: "Delete This and Following"), role: .destructive) {
+                                                    queueDeletion(followingWorkouts(of: scheduledWorkout))
+                                                }
+                                                
+                                                Button("delete_entire_series".localized(comment: "Delete Entire Series"), role: .destructive) {
+                                                    queueDeletion(seriesWorkouts(of: scheduledWorkout))
+                                                }
                                             }
                                         }
                                         
@@ -2739,19 +2810,34 @@ struct CalendarView: View {
         return siblings.filter { $0.id == workout.id || ($0.scheduledDate >= workout.scheduledDate && !$0.isCompleted) }
     }
     
-    private func seriesWorkouts(of workout: ScheduledWorkout) -> [ScheduledWorkout] {
+    private func groupSchedules(of workout: ScheduledWorkout) -> [WorkoutSchedule] {
         guard let schedule = workout.schedule else {
+            return []
+        }
+        
+        guard let groupID = schedule.groupID else {
+            return [schedule]
+        }
+        
+        return Set(scheduledWorkouts.compactMap(\.schedule).filter { $0.groupID == groupID }).map { $0 }
+    }
+    
+    private func spansMultipleDays(_ workout: ScheduledWorkout) -> Bool {
+        groupSchedules(of: workout).count > 1
+    }
+    
+    // Every remaining occurrence of this workout's own weekly schedule (e.g. all Fridays).
+    private func weekdaySeriesWorkouts(of workout: ScheduledWorkout) -> [ScheduledWorkout] {
+        (workout.schedule?.scheduledWorkouts ?? [workout])
+            .filter { $0.id == workout.id || !$0.isCompleted }
+    }
+    
+    private func seriesWorkouts(of workout: ScheduledWorkout) -> [ScheduledWorkout] {
+        guard workout.schedule != nil else {
             return [workout]
         }
         
-        let schedules: [WorkoutSchedule]
-        if let groupID = schedule.groupID {
-            schedules = Set(scheduledWorkouts.compactMap(\.schedule).filter { $0.groupID == groupID }).map { $0 }
-        } else {
-            schedules = [schedule]
-        }
-        
-        return schedules
+        return groupSchedules(of: workout)
             .flatMap { $0.scheduledWorkouts ?? [] }
             .filter { $0.id == workout.id || !$0.isCompleted }
     }

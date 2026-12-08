@@ -966,7 +966,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete Entire Series"
+            "value" : "Delete entire series"
           }
         },
         "es" : {
@@ -1056,7 +1056,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete Scheduled Workouts"
+            "value" : "Delete scheduled workouts"
           }
         },
         "es" : {
@@ -1086,7 +1086,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete This and Following"
+            "value" : "Delete this and following"
           }
         },
         "es" : {
@@ -1116,7 +1116,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete This Workout"
+            "value" : "Delete this workout"
           }
         },
         "es" : {
@@ -1699,6 +1699,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Activer la sauvegarde iCloud"
+          }
+        }
+      }
+    },
+    "workouts" : {
+      "comment" : "Workouts",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workouts"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workouts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrenamientos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entraînements"
+          }
+        }
+      }
+    },
+    "duplicate_weekdays_warning" : {
+      "comment" : "Two workouts are on the same day. Pick a different day for each workout.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei Workouts liegen am selben Tag. Wähle für jedes Workout einen anderen Tag."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Two workouts are on the same day. Pick a different day for each workout."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dos entrenamientos están el mismo día. Elige un día distinto para cada entrenamiento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deux entraînements sont le même jour. Choisissez un jour différent pour chaque entraînement."
+          }
+        }
+      }
+    },
+    "first_day_of_week" : {
+      "comment" : "Program starts on",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programm beginnt am"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Program starts on"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El programa empieza el"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le programme commence le"
           }
         }
       }
@@ -5215,6 +5305,96 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "delete_this_and_following_day" : {
+      "comment" : "Delete This and Following (weekday)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen und folgende löschen (%@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this and following (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar este y los siguientes (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer celui-ci et les suivants (%@)"
+          }
+        }
+      }
+    },
+    "delete_all_day" : {
+      "comment" : "Delete All (weekday)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle löschen (%@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete all (%@)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar todos (%@)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout supprimer (%@)"
+          }
+        }
+      }
+    },
+    "delete_entire_program_schedule" : {
+      "comment" : "Delete Entire Program Schedule (all days)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesamten Programmplan löschen (alle Tage)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete entire program schedule (all days)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar todo el programa (todos los días)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer tout le programme (tous les jours)"
           }
         }
       }
